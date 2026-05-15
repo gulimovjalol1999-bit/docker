@@ -1,0 +1,78 @@
+services:
+  postgres:
+    container_name: postgres-db
+    image: postgres:17-alpine 
+    restart: always
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+    ports:
+      - "${PG_LOCAL_PORT}:${PG_PORT}" 
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    container_name: nest-docker
+    build: 
+      context: ./
+    depends_on:
+      postgres:
+        condition: service_healthy  
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - PG_PORT=${PG_PORT}
+      - PG_LOCAL_PORT=${PG_LOCAL_PORT}
+      
+      
+# ///////////////////// mongodb with atlas
+
+# services:
+#   app:
+#     container_name: nest-docker
+#     build: 
+#       context: ./
+#     restart: unless-stopped
+#     ports:
+#       - "3000:3000"
+      
+      
+# /////////////////////// mongodb with compass
+
+# services:
+#   mongodb:
+#     container_name: mongodb-container
+#     image: mongo:6-jammy 
+#     restart: always
+#     ports:
+#       - "27017:27017"
+#     volumes:
+#       - ./mongodbdata:/data/db
+#     environment:
+#       - MONGO_INITDB_ROOT_USERNAME=admin
+#       - MONGO_INITDB_ROOT_PASSWORD=secret
+#     healthcheck:
+#       test: echo 'db.runCommand("ping").ok' | mongosh mongodb://admin:secret@localhost:27017/test --quiet
+#       interval: 10s
+#       timeout: 5s
+#       retries: 5
+
+#   app:
+#     container_name: graph-docker
+#     build: 
+#       context: ./
+#     depends_on:
+#       mongodb:
+#         condition: service_healthy
+#     restart: unless-stopped
+#     ports:
+#       - "3000:3000"
+#     environment:
+#       - MONGO_URI=mongodb://admin:secret@mongodb:27017/mydatabase
